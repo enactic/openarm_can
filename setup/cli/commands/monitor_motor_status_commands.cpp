@@ -77,7 +77,8 @@ int run_monitor(const std::string& interface, bool use_arm_ids,
     };
 
     try {
-        openarm::can::socket::OpenArm openarm(interface, true);
+        openarm::can::socket::OpenArm openarm(interface,
+                                              openarm::canbus::is_canfd_interface(interface));
         std::vector<openarm::damiao_motor::MotorType> types(
             send_ids.size(), openarm::damiao_motor::MotorType::DM4310);
         std::vector<uint32_t> recv_ids;

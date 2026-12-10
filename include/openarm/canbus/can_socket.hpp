@@ -97,6 +97,12 @@ struct BusStatus {
     void record_write_failure(int err);
 };
 
+// Whether the interface is configured for CAN FD, that is, whether its MTU is
+// CANFD_MTU. A CAN FD frame can't be sent on an interface that isn't, so a
+// program that works on both kinds of bus can pick the mode with this.
+// Throws CANSocketException if the interface can't be queried.
+bool is_canfd_interface(const std::string& interface);
+
 // Base socket management class
 class CANSocket {
 public:
