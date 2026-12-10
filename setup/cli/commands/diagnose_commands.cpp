@@ -264,7 +264,7 @@ void explain(const std::string& interface, const openarm::canbus::BusStatus& bus
 
 int run_diagnose(const std::string& interface, bool use_arm_ids,
                  const std::vector<std::string>& custom_ids_str, int duration_ms, int interval_ms,
-                 bool want_explain) {
+                 bool want_explain, bool enable) {
     std::vector<uint32_t> send_ids;
     if (use_arm_ids)
         for (uint32_t i = 1; i <= 8; ++i) send_ids.push_back(i);
@@ -295,6 +295,10 @@ int run_diagnose(const std::string& interface, bool use_arm_ids,
     std::cout << "\n";
     std::cout << " Duration  : " << duration_ms << " ms\n";
     std::cout << " Interval  : " << interval_ms << " ms\n";
+    std::cout << " Torque    : "
+              << (enable ? "enabled during the run, disabled at the end"
+                         : "left as it is (read only)")
+              << "\n";
     std::cout << "=========================================================\n\n";
 
     try {
@@ -305,11 +309,16 @@ int run_diagnose(const std::string& interface, bool use_arm_ids,
         for (auto id : send_ids) recv_ids.push_back(id + 0x10);
         openarm.init_arm_motors(types, send_ids, recv_ids);
 
-        std::cout << ">>> Enabling motors..." << std::endl;
         openarm.set_callback_mode_all(openarm::damiao_motor::CallbackMode::STATE);
-        openarm.enable_all();
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        openarm.recv_all();
+        // Refresh works whether or not a motor is enabled, so only --enable
+        // changes the motors' state. Disabling at the end lets an unsupported
+        // arm fall, and would also stop an arm another process is driving.
+        if (enable) {
+            std::cout << ">>> Enabling motors..." << std::endl;
+            openarm.enable_all();
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            openarm.recv_all();
+        }
 
         // Label each row from what the library registered, so a row's id and
         // its statistics (get_link_stats(i)) always come from the same place.
@@ -373,10 +382,12 @@ int run_diagnose(const std::string& interface, bool use_arm_ids,
         }
         std::signal(SIGINT, SIG_DFL);
 
-        std::cout << "\n>>> Disabling motors..." << std::endl;
-        openarm.disable_all();
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        openarm.recv_all();
+        if (enable) {
+            std::cout << "\n>>> Disabling motors..." << std::endl;
+            openarm.disable_all();
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            openarm.recv_all();
+        }
 
         // ---------------- report ----------------
         std::cout << "\n";
