@@ -14,7 +14,7 @@
 
 import re
 
-from damiao_simulator import DamiaoSimulator, Motor
+from damiao_simulator import CMD_READ, RID_MST_ID, DamiaoSimulator, Motor
 
 
 def test_id_order(interface, run_cli):
@@ -28,3 +28,19 @@ def test_id_order(interface, run_cli):
                         r"^Motor \(ESC\) ID[^\n]* (\d+)$",
                         result.stdout, re.MULTILINE | re.DOTALL)
     assert blocks == [("0x8", "8"), ("0x1", "1")], result.stdout
+
+
+def test_reports_parameters_when_master_id_reply_is_missing(interface, run_cli):
+    class MissingMasterIdSimulator(DamiaoSimulator):
+        def _config(self, data):
+            if data[2:4] != bytes((CMD_READ, RID_MST_ID)):
+                super()._config(data)
+
+    with MissingMasterIdSimulator(interface, [Motor(0x01, 0x11)]):
+        result = run_cli("show_param", "--id", "0x01")
+
+    assert result.returncode == 0, result.stdout
+    assert "NO RESPONSE FROM MOTOR" not in result.stdout
+    assert "Master ID" not in result.stdout
+    assert re.search(
+        r"^Motor \(ESC\) ID[^\n]* 1$", result.stdout, re.MULTILINE)
