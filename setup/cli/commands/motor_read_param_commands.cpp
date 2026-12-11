@@ -164,25 +164,19 @@ int run_read_params(const std::string& interface, bool use_arm_ids,
                       << std::hex << recv_ids[i] << std::dec << ")\n";
             std::cout << "==================================================\n";
 
-            // Basic connectivity check
-            double mst = motors[i].get_param((int)openarm::damiao_motor::RID::MST_ID);
-            if (!std::isfinite(mst) || mst == -1.0) {
-                print_no_response_hint(sid, recv_ids[i]);
-                continue;
-            }
-
-            // Header
-            std::cout << std::left << std::setw(30) << "Parameter" << std::setw(5) << "R/W"
-                      << std::setw(10) << "Type" << std::setw(20) << "Range"
-                      << "Value\n";
-            std::cout << std::string(80, '-') << "\n";
-
-            int param_count = 0;
+            bool has_parameters = false;
             for (int r = 0; r < (int)openarm::damiao_motor::RID::COUNT; ++r) {
                 double val = motors[i].get_param(r);
                 if (!std::isfinite(val) || val == -1.0) continue;
 
-                param_count++;
+                if (!has_parameters) {
+                    std::cout << std::left << std::setw(30) << "Parameter" << std::setw(5) << "R/W"
+                              << std::setw(10) << "Type" << std::setw(20) << "Range"
+                              << "Value\n";
+                    std::cout << std::string(80, '-') << "\n";
+                    has_parameters = true;
+                }
+
                 using namespace openarm::damiao_motor;
                 RID reg = static_cast<RID>(r);
 
@@ -228,8 +222,7 @@ int run_read_params(const std::string& interface, bool use_arm_ids,
                 std::cout << std::defaultfloat << "\n";
             }
 
-            // No params returned despite MST_ID passing
-            if (param_count == 0) {
+            if (!has_parameters) {
                 print_no_response_hint(sid, recv_ids[i]);
             }
         }
