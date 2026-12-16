@@ -52,6 +52,8 @@ public:
     bool has_error() const { return error_code_ >= MOTOR_ERROR_THRESHOLD; }
 
     // Parameter methods
+    // A register can report -1, which get_param also returns for a missing reply.
+    bool has_param(int RID) const { return temp_param_dict_.count(RID) != 0; }
     double get_param(int RID) const;
 
     // Static methods for motor properties
