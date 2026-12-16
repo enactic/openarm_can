@@ -52,8 +52,10 @@ int run_motor_state_control(const std::string& interface, bool use_arm_ids,
 
     try {
         // 2. Initialize the OpenArm SocketCAN interface
-        std::cout << ">>> Opening " << interface << " (CAN-FD Enabled)..." << std::endl;
-        openarm::can::socket::OpenArm openarm(interface, true);
+        const bool fd = openarm::canbus::is_canfd_interface(interface);
+        std::cout << ">>> Opening " << interface << " (" << (fd ? "CAN FD" : "Classic CAN")
+                  << ")..." << std::endl;
+        openarm::can::socket::OpenArm openarm(interface, fd);
 
         // 3. Register and initialize motor components
         // DaMiao motors use: Response_ID = Send_ID + 0x10

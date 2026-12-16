@@ -167,6 +167,26 @@ void CANSocket::cleanup() {
     }
 }
 
+bool is_canfd_interface(const std::string& interface) {
+    int fd = socket(PF_CAN, SOCK_RAW, CAN_RAW);
+    if (fd < 0) {
+        throw CANSocketException("failed to create socket: " + std::string(strerror(errno)));
+    }
+
+    struct ifreq ifr;
+    memset(&ifr, 0, sizeof(ifr));
+    strncpy(ifr.ifr_name, interface.c_str(), IFNAMSIZ - 1);
+    int result = ioctl(fd, SIOCGIFMTU, &ifr);
+    int error = errno;
+    close(fd);
+    if (result < 0) {
+        throw CANSocketException("failed to get the MTU of " + interface + ": " +
+                                 std::string(strerror(error)));
+    }
+
+    return ifr.ifr_mtu == static_cast<int>(CANFD_MTU);
+}
+
 bool CANSocket::is_link_running() const {
     if (!is_initialized()) return false;
 

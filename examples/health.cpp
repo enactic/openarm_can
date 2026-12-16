@@ -109,7 +109,7 @@ int main(int argc, char** argv) {
     CLI11_PARSE(app, argc, argv);
 
     try {
-        can::socket::OpenArm openarm(interface, true);
+        can::socket::OpenArm openarm(interface, canbus::is_canfd_interface(interface));
 
         std::vector<uint32_t> send_ids, recv_ids;
         std::vector<damiao_motor::MotorType> types;

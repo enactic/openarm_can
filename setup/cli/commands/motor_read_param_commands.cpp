@@ -136,8 +136,10 @@ int run_read_params(const std::string& interface, bool use_arm_ids,
     }
 
     try {
-        std::cout << ">>> Connecting to " << interface << " (FD Mode)..." << std::endl;
-        openarm::can::socket::OpenArm openarm(interface, true);
+        const bool fd = openarm::canbus::is_canfd_interface(interface);
+        std::cout << ">>> Connecting to " << interface << " (" << (fd ? "CAN FD" : "Classic CAN")
+                  << ")..." << std::endl;
+        openarm::can::socket::OpenArm openarm(interface, fd);
 
         std::vector<openarm::damiao_motor::MotorType> types(
             send_ids.size(), openarm::damiao_motor::MotorType::DM4310);
