@@ -166,27 +166,30 @@ int run_read_params(const std::string& interface, bool use_arm_ids,
                       << std::hex << recv_ids[i] << std::dec << ")\n";
             std::cout << "==================================================\n";
 
-            // Basic connectivity check
-            double mst = motors[i].get_param((int)openarm::damiao_motor::RID::MST_ID);
-            if (!std::isfinite(mst) || mst == -1.0) {
+            using namespace openarm::damiao_motor;
+            bool has_parameters = false;
+            for (int r = 0; r < static_cast<int>(RID::COUNT); ++r) {
+                if (motors[i].has_param(r)) {
+                    has_parameters = true;
+                    break;
+                }
+            }
+            if (!has_parameters) {
                 print_no_response_hint(sid, recv_ids[i]);
                 continue;
             }
 
-            // Header
             std::cout << std::left << std::setw(30) << "Parameter" << std::setw(5) << "R/W"
                       << std::setw(10) << "Type" << std::setw(20) << "Range"
                       << "Value\n";
             std::cout << std::string(80, '-') << "\n";
 
-            int param_count = 0;
-            for (int r = 0; r < (int)openarm::damiao_motor::RID::COUNT; ++r) {
-                double val = motors[i].get_param(r);
-                if (!std::isfinite(val) || val == -1.0) continue;
-
-                param_count++;
-                using namespace openarm::damiao_motor;
+            for (int r = 0; r < static_cast<int>(RID::COUNT); ++r) {
                 RID reg = static_cast<RID>(r);
+                const bool replied = motors[i].has_param(r);
+                auto it = RID_INFO.find(reg);
+                // Ignore gaps in the register numbering unless a value was returned.
+                if (!replied && it == RID_INFO.end()) continue;
 
                 // Metadata
                 std::string desc = "Register " + std::to_string(r);
@@ -194,7 +197,6 @@ int run_read_params(const std::string& interface, bool use_arm_ids,
                 std::string type = "??";
                 std::string range = "??";
 
-                auto it = RID_INFO.find(reg);
                 if (it != RID_INFO.end()) {
                     desc = it->second.description;
                     rw = it->second.rw;
@@ -206,7 +208,12 @@ int run_read_params(const std::string& interface, bool use_arm_ids,
                           << std::setw(10) << type << std::setw(20) << range;
 
                 // Value formatting
-                if (reg == RID::CTRL_MODE) {
+                const double val = motors[i].get_param(r);
+                if (!replied) {
+                    std::cout << "(no reply)";
+                } else if (!std::isfinite(val)) {
+                    std::cout << "(invalid)";
+                } else if (reg == RID::CTRL_MODE) {
                     int code = static_cast<int>(val);
                     auto m = CTRL_MODE_NAMES.find(code);
                     std::cout << code << " ("
@@ -228,11 +235,6 @@ int run_read_params(const std::string& interface, bool use_arm_ids,
                 }
 
                 std::cout << std::defaultfloat << "\n";
-            }
-
-            // No params returned despite MST_ID passing
-            if (param_count == 0) {
-                print_no_response_hint(sid, recv_ids[i]);
             }
         }
 
