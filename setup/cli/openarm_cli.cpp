@@ -373,12 +373,16 @@ int main(int argc, char** argv) {
     static bool diag_explain = false;
     diagnose->add_flag("--explain", diag_explain,
                        "Interpret the counters: name the likely cause and how to confirm it");
+    static bool diag_enable = false;
+    diagnose->add_flag("--enable", diag_enable,
+                       "Enable the motors for the run and disable them at the end. Without "
+                       "it, the motors' state is left as it is");
 
     diagnose->callback([&]() {
         auto ids = expand_ids(diag_ids);
         if (!ids.empty()) diag_arm = false;  // --id overrides --arm
         int result = openarm::cli::run_diagnose(global_iface, diag_arm, ids, diag_duration,
-                                                diag_interval, diag_explain);
+                                                diag_interval, diag_explain, diag_enable);
         if (result != 0) {
             throw CLI::RuntimeError("diagnose failed.", result);
         }

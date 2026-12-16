@@ -84,7 +84,7 @@ int run_monitor(const std::string& interface, bool use_arm_ids,
 
 int run_diagnose(const std::string& interface, bool use_arm_ids,
                  const std::vector<std::string>& custom_ids_str, int duration_ms, int interval_ms,
-                 bool want_explain = false);
+                 bool want_explain = false, bool enable = false);
 
 // ========================================================================
 // [ Shared Utilities ]
