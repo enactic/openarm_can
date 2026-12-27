@@ -52,6 +52,8 @@ void DMCANDevice::callback(const can_frame& frame) {
 
     switch (callback_mode_) {
         case STATE:
+            // A late reply to a parameter request isn't a state.
+            if (CanPacketDecoder::is_param_reply(motor_, data)) break;
             if (frame.can_dlc >= 8) {
                 // Convert frame data to vector and let Motor handle parsing
                 StateResult result = CanPacketDecoder::parse_motor_state_data(motor_, data);
@@ -95,6 +97,8 @@ void DMCANDevice::callback(const canfd_frame& frame) {
 
     std::vector<uint8_t> data = get_data_from_frame(frame);
     if (callback_mode_ == STATE) {
+        // A late reply to a parameter request isn't a state.
+        if (CanPacketDecoder::is_param_reply(motor_, data)) return;
         StateResult result = CanPacketDecoder::parse_motor_state_data(motor_, data);
         if (!result.valid) link_stats_.malformed_frames++;
         if (result.valid) {
