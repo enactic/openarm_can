@@ -35,8 +35,8 @@ void ArmComponent::init_motor_devices(const std::vector<damiao_motor::MotorType>
         // First, create and store the motor in the vector
         motors_.emplace_back(motor_types[i], send_can_ids[i], recv_can_ids[i]);
         // Then create the device with a reference to the stored motor
-        auto motor_device =
-            std::make_shared<damiao_motor::DMCANDevice>(motors_.back(), CAN_SFF_MASK, use_fd);
+        auto motor_device = std::make_shared<damiao_motor::DMCANDevice>(
+            motors_.back(), CAN_EFF_FLAG | CAN_RTR_FLAG | CAN_SFF_MASK, use_fd);
         get_device_collection().add_device(motor_device);
     }
 
