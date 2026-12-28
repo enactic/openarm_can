@@ -43,8 +43,8 @@ public:
 protected:
     canid_t send_can_id_;
     canid_t recv_can_id_;
-    // mask for receiving
-    canid_t recv_can_mask_ = CAN_SFF_MASK;
+    // mask for receiving: standard data frames with recv_can_id_ only
+    canid_t recv_can_mask_ = CAN_EFF_FLAG | CAN_RTR_FLAG | CAN_SFF_MASK;
     bool is_fd_enabled_ = false;
 };
 }  // namespace openarm::canbus
