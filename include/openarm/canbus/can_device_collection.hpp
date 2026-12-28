@@ -51,8 +51,8 @@ public:
     // Once a device is registered the socket only receives ids with a filter, so
     // these are frames for a filter added on the socket directly, or for a device
     // that only another collection on the socket holds. A motor whose master id
-    // (RID 7) was left at its default of 0 replies on 0x00, so a tool that wants
-    // to report one adds a filter for 0x00. On a correctly configured bus nothing
+    // (RID 7) was left at its default of 0 replies on 0x00, and OpenArm adds a
+    // filter for 0x00 to report one. On a correctly configured bus nothing
     // arrives there, which is what makes a non-zero count worth reading.
     const std::map<canid_t, uint64_t>& get_unmatched_frames() const { return unmatched_frames_; }
     void clear_unmatched_frames() { unmatched_frames_.clear(); }

@@ -56,7 +56,9 @@ public:
     void clear_bus_status() { can_socket_->clear_bus_status(); }
 
     // Replies that arrived for ids no motor is registered for; see
-    // CANDeviceCollection::get_unmatched_frames.
+    // CANDeviceCollection::get_unmatched_frames. Once a motor is registered
+    // this includes 0x00, where a motor whose master id (RID 7) was never set
+    // replies.
     const std::map<canid_t, uint64_t>& get_unmatched_frames() const {
         return master_can_device_collection_->get_unmatched_frames();
     }

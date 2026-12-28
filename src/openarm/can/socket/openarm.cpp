@@ -51,7 +51,14 @@ void OpenArm::init_gripper_motor(damiao_motor::MotorType motor_type, uint32_t se
 }
 
 void OpenArm::register_dm_device_collection(damiao_motor::DMDeviceCollection& device_collection) {
-    for (const auto& [id, device] : device_collection.get_device_collection().get_devices()) {
+    const auto& devices = device_collection.get_device_collection().get_devices();
+    // Once a motor is registered, the socket only receives the ids that have a
+    // filter. A motor whose master id (RID 7) was never set replies on 0x00,
+    // which no motor is registered for, so listen there too:
+    // get_unmatched_frames() then reports those replies.
+    if (!devices.empty() && master_can_device_collection_->get_devices().empty())
+        can_socket_->add_recv_filter(0x00, CAN_EFF_FLAG | CAN_RTR_FLAG | CAN_SFF_MASK);
+    for (const auto& [id, device] : devices) {
         master_can_device_collection_->add_device(device);
     }
     sub_dm_device_collections_.push_back(&device_collection);
