@@ -152,6 +152,9 @@ class CanPacketDecoder {
 public:
     static StateResult parse_motor_state_data(const Motor& motor, const std::vector<uint8_t>& data);
     static ParamResult parse_motor_param_data(const std::vector<uint8_t>& data);
+    // Whether data answers a parameter read, write or save. The motor sends these
+    // replies with the same CAN ID as its state.
+    static bool is_param_reply(const Motor& motor, const std::vector<uint8_t>& data);
 
 private:
     static double uint_to_double(uint16_t x, double min, double max, int bits);
