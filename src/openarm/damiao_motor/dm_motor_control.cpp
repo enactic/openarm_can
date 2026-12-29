@@ -133,14 +133,17 @@ ParamResult CanPacketDecoder::parse_motor_param_data(const std::vector<uint8_t>&
 }
 
 bool CanPacketDecoder::is_param_reply(const Motor& motor, const std::vector<uint8_t>& data) {
-    if (data.size() < 8) return false;
-
     // D[0:1] = ID, D[2] = command, D[3] = RID (0x01 in a save reply).
+    if (data.size() < 4) return false;
+    const uint32_t send_can_id = motor.get_send_can_id();
+    if (data[0] != (send_can_id & 0xFF) || data[1] != ((send_can_id >> 8) & 0xFF)) return false;
+
+    // A motor answers a save with these 4 bytes only.
+    if (data[2] == 0xAA) return data[3] == 0x01;
+
     // As a state, this is a position within 0.07 rad of -pMax and a velocity below
     // -0.35 vMax, so a state isn't taken for a parameter reply in normal use.
-    const uint32_t send_can_id = motor.get_send_can_id();
-    return data[0] == (send_can_id & 0xFF) && data[1] == ((send_can_id >> 8) & 0xFF) &&
-           (data[2] == 0x33 || data[2] == 0x55 || data[2] == 0xAA) &&
+    return data.size() >= 8 && (data[2] == 0x33 || data[2] == 0x55) &&
            data[3] < static_cast<uint8_t>(RID::COUNT);
 }
 

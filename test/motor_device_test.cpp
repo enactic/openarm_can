@@ -12,12 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#include <array>
 #include <cmath>
 #include <cstdio>
 #include <openarm/damiao_motor/dm_motor.hpp>
 #include <openarm/damiao_motor/dm_motor_constants.hpp>
 #include <openarm/damiao_motor/dm_motor_device.hpp>
+#include <vector>
 
 using namespace openarm::damiao_motor;
 
@@ -31,26 +31,28 @@ void check(bool condition, const char* message) {
     }
 }
 
-using Data = std::array<uint8_t, 8>;
+using Data = std::vector<uint8_t>;
 
 // Enabled, 0.5 rad, no velocity, no torque, 25 degrees.
-constexpr Data STATE_REPLY = {0x18, 0x85, 0x1E, 0x80, 0x08, 0x00, 25, 25};
+const Data STATE_REPLY = {0x18, 0x85, 0x1E, 0x80, 0x08, 0x00, 25, 25};
 // Disabled, at the lowest position that can be reported.
-constexpr Data LOWEST_STATE_REPLY = {0x08, 0x00, 0x00, 0x80, 0x08, 0x00, 25, 25};
+const Data LOWEST_STATE_REPLY = {0x08, 0x00, 0x00, 0x80, 0x08, 0x00, 25, 25};
 // Disabled, at the position whose raw value is the write command's byte.
-constexpr Data AMBIGUOUS_STATE_REPLY = {0x08, 0x00, 0x55, 0x80, 0x08, 0x00, 25, 25};
-constexpr Data READ_REPLY = {0x08, 0x00, 0x33, 0x0A, 0x01, 0x00, 0x00, 0x00};
-constexpr Data WRITE_REPLY = {0x08, 0x00, 0x55, 0x0A, 0x04, 0x00, 0x00, 0x00};
+const Data AMBIGUOUS_STATE_REPLY = {0x08, 0x00, 0x55, 0x80, 0x08, 0x00, 25, 25};
+const Data READ_REPLY = {0x08, 0x00, 0x33, 0x0A, 0x01, 0x00, 0x00, 0x00};
+const Data WRITE_REPLY = {0x08, 0x00, 0x55, 0x0A, 0x04, 0x00, 0x00, 0x00};
 // Captured from a DM4310 that isn't enabled (GH-187).
-constexpr Data CAPTURED_STATE_REPLY = {0x08, 0x7F, 0xE8, 0x7F, 0xF7, 0xFF, 0x20, 0x1E};
-constexpr Data SAVE_REPLY = {0x08, 0x00, 0xAA, 0x01, 0x00, 0x00, 0x00, 0x00};
+const Data CAPTURED_STATE_REPLY = {0x08, 0x7F, 0xE8, 0x7F, 0xF7, 0xFF, 0x20, 0x1E};
+// A motor answers a save with 4 bytes (test/cli/damiao_behavior.md).
+const Data SAVE_REPLY = {0x08, 0x00, 0xAA, 0x01};
+// The simulator answers it with 8.
+const Data LONG_SAVE_REPLY = {0x08, 0x00, 0xAA, 0x01, 0x00, 0x00, 0x00, 0x00};
 
 void receive(DMCANDevice& device, const Data& data, bool use_fd) {
-    std::vector<uint8_t> bytes(data.begin(), data.end());
     if (use_fd) {
-        device.callback(device.create_canfd_frame(0x18, bytes));
+        device.callback(device.create_canfd_frame(0x18, data));
     } else {
-        device.callback(device.create_can_frame(0x18, bytes));
+        device.callback(device.create_can_frame(0x18, data));
     }
 }
 
@@ -86,7 +88,7 @@ void test_param_mode(bool use_fd) {
 
 int main() {
     for (bool use_fd : {false, true}) {
-        for (const auto& reply : {READ_REPLY, WRITE_REPLY, SAVE_REPLY}) {
+        for (const auto& reply : {READ_REPLY, WRITE_REPLY, SAVE_REPLY, LONG_SAVE_REPLY}) {
             test_param_reply_keeps_state(reply, use_fd);
         }
         test_state_reply_is_used(STATE_REPLY, 0.5, use_fd);
